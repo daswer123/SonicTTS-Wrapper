@@ -1,4 +1,11 @@
-
-*.whl
-/dist
-/venv
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.env
+*.log
+voice2voice/
+output/
+*.wav

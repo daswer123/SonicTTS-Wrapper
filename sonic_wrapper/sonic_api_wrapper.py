@@ -29,7 +29,7 @@ class CartesiaVoiceManager:
         "fastest": 1.0
     }
     EMOTION_NAMES = ["anger", "positivity", "surprise", "sadness", "curiosity"]
-    EMOTION_LEVELS = ["lowest", "low", "omit", "high", "highest"]
+    EMOTION_LEVELS = ["lowest", "low", "omit", "medium", "high", "highest"]
 
     def __init__(self, api_key: str = None, base_dir: Path = None):
         # Load environment variables from .env file
@@ -361,7 +361,7 @@ class CartesiaVoiceManager:
             if level not in self.EMOTION_LEVELS:
                 raise ValueError(f"Invalid emotion level. Choose from: {self.EMOTION_LEVELS}")
 
-            self._emotions[name] = level
+            self._emotions[name] = "omit" if level == "medium" else level
 
         logger.info(f"Set emotions: {self._emotions}")
 
@@ -417,12 +417,34 @@ class CartesiaVoiceManager:
         if output_file is None:
             output_file = f"output_{self.current_language}.wav"
 
-        with open(output_file, "wb") as f:
-            f.write(audio_data)
-        logger.info(f"Audio saved to {output_file}")
-        print(f"Audio generated and saved to {output_file}")
+        output_path = Path(output_file)
+        if output_path.parent and str(output_path.parent) != ".":
+            output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        return output_file
+        with open(output_path, "wb") as f:
+            f.write(audio_data)
+        logger.info(f"Audio saved to {output_path}")
+        print(f"Audio generated and saved to {output_path}")
+
+        return str(output_path)
+
+    def speak_dir(self, input_dir: Union[str, Path], output_dir: Union[str, Path] = "output") -> List[str]:
+        """Synthesize every .txt file in input_dir into WAV files in output_dir."""
+        src_dir = Path(input_dir)
+        dst_dir = Path(output_dir)
+        if not src_dir.is_dir():
+            raise FileNotFoundError(f"Input directory not found: {src_dir}")
+        dst_dir.mkdir(parents=True, exist_ok=True)
+
+        txt_files = sorted(src_dir.glob("*.txt"))
+        outputs: List[str] = []
+        for txt_file in tqdm(txt_files, desc="Synthesizing"):
+            text = txt_file.read_text(encoding="utf-8").strip()
+            if not text:
+                continue
+            out_file = dst_dir / f"{txt_file.stem}.wav"
+            outputs.append(self.speak(text=text, output_file=str(out_file)))
+        return outputs
 
     def _get_embedding(self, source: Union[str, Dict]) -> Dict:
         """

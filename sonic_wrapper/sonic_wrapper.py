@@ -31,7 +31,7 @@ class CartesiaVoiceManager:
         "fastest": 1.0
     }
     EMOTION_NAMES = ["anger", "positivity", "surprise", "sadness", "curiosity"]
-    EMOTION_LEVELS = ["lowest", "low", "omit", "high", "highest"]
+    EMOTION_LEVELS = ["lowest", "low", "omit", "medium", "high", "highest"]
 
     def __init__(self, api_key: str = None, base_dir: Path = None):
         # -----------------------------------------
@@ -133,7 +133,7 @@ class CartesiaVoiceManager:
         Устанавливает новый API-ключ, переинициализирует клиента и 
         обновляет статусы доступности.
         """
-        logger.info(f"Setting a new API key: {api_key}")
+        logger.info("Setting a new API key")
         self.api_key = api_key
         
         if Cartesia:
@@ -501,7 +501,7 @@ class CartesiaVoiceManager:
             if level not in self.EMOTION_LEVELS:
                 raise ValueError(f"Invalid emotion level. Choose from: {self.EMOTION_LEVELS}")
 
-            self._emotions[name] = level
+            self._emotions[name] = "omit" if level == "medium" else level
 
         logger.info(f"Set emotions: {self._emotions}")
 
@@ -633,7 +633,7 @@ class CartesiaVoiceManager:
         return matching_voices
 
 
-def improve_tts_text(text: str) -> str:
+def improve_tts_text(text: str, language: str = 'en') -> str:
     text = re.sub(r'(\w+)(\s*)$', r'\1.\2', text)
     text = re.sub(r'(\w+)(\s*\n)', r'\1.\2', text)
 
@@ -647,6 +647,11 @@ def improve_tts_text(text: str) -> str:
     text = text.replace('"', '')
     text = text.replace("'", '')
     text = re.sub(r'(https?://\S+|\S+@\S+\.\S+)\?', r'\1 ?', text)
+
+    if language and language.lower() in ['ru', 'rus', 'russian']:
+        text = text.replace('г.', 'году')
+    elif language and language.lower() in ['fr', 'fra', 'french']:
+        text = text.replace('M.', 'Monsieur')
 
     return text
 

@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sonic-wrapper"
-version = "0.1.5"
+version = "0.1.6"
 authors = [
-  { name = "daswer123", email = "daswerq123@gmail.com" }
+  { name = "daswer123", email = "daswerq123@gmail.com" },
 ]
 description = "A simple wrapper for Cartesia Sonic TTS"
 readme = "README.md"
@@ -14,17 +14,21 @@ requires-python = ">=3.9"
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",
-  "Operating System :: OS Independent"
+  "Operating System :: OS Independent",
 ]
 dependencies = [
-  "cartesia==1.1.0",
+  "cartesia>=1.1.0,<2.0.0",
   "tqdm",
   "loguru",
-  "python-dotenv"
+  "python-dotenv",
 ]
+
+[project.scripts]
+sonic-wrapper = "sonic_wrapper.cli:main"
+
 [project.urls]
-Homepage = "https://github.com/daswer123/sonic_tts_api_wrapper"
-"Bug Tracker" = "https://github.com/daswer123/sonic_tts_api_wrapper/issues"
+Homepage = "https://github.com/daswer123/SonicTTS-Wrapper"
+"Bug Tracker" = "https://github.com/daswer123/SonicTTS-Wrapper/issues"
 
 [tool.hatch.build.targets.wheel]
 only-include = ["sonic_wrapper"]

@@ -1,7 +1,7 @@
 import argparse
 import sys
 from pathlib import Path
-from sonic_api_wrapper import CartesiaVoiceManager, VoiceAccessibility, improve_tts_text
+from .sonic_api_wrapper import CartesiaVoiceManager, VoiceAccessibility, improve_tts_text
 import os
 from dotenv import load_dotenv
 
@@ -23,11 +23,15 @@ def main():
                              help='Filter voices by accessibility (default: all)')
 
     # Generate speech
-    parser_generate = subparsers.add_parser('generate-speech', help='Generate speech from text')
-    parser_generate.add_argument('--text', required=True, help='Text to synthesize')
+    parser_generate = subparsers.add_parser('generate-speech', help='Generate speech from text, file, or folder')
+    input_group = parser_generate.add_mutually_exclusive_group(required=True)
+    input_group.add_argument('--text', help='Text to synthesize')
+    input_group.add_argument('--input-file', help='Path to a UTF-8 .txt file to synthesize')
+    input_group.add_argument('--input-dir', help='Directory containing .txt files to synthesize')
     parser_generate.add_argument('--voice', required=True, help='Voice ID or name to use')
     parser_generate.add_argument('--language', help='Language of the speech (optional)')
-    parser_generate.add_argument('--output', help='Output file path (optional)')
+    parser_generate.add_argument('--output', help='Output file path (for --text / --input-file)')
+    parser_generate.add_argument('--output-dir', default='output', help='Output directory (for --input-dir, default: output)')
     parser_generate.add_argument('--improve-text', action='store_true', help='Improve text before synthesis')
     parser_generate.add_argument('--speed', type=float, default=0.0,
                                  help='Speech speed (-1 to 1, default: 0.0)')
@@ -140,23 +144,31 @@ def main():
         else:
             manager.set_emotions()
 
-        # Prepare text
-        text = args.text
-        if args.improve_text:
-            text = improve_tts_text(text, manager.current_language)
-
-        # Set output file path
-        output_file = args.output or f"output_{manager.current_language}.wav"
-
         # Generate speech
         try:
-            output_path = manager.speak(
-                text=text,
-                output_file=output_file
-            )
-            print(f"Audio generated and saved to {output_path}")
+            if args.input_dir:
+                generated = manager.speak_dir(
+                    input_dir=args.input_dir,
+                    output_dir=args.output_dir,
+                )
+                print(f"Batch complete: {len(generated)} file(s) saved to {args.output_dir}")
+            else:
+                if args.input_file:
+                    text = Path(args.input_file).read_text(encoding="utf-8")
+                else:
+                    text = args.text
+                if args.improve_text:
+                    text = improve_tts_text(text, manager.current_language)
+
+                output_file = args.output or f"output_{manager.current_language}.wav"
+                output_path = manager.speak(
+                    text=text,
+                    output_file=output_file
+                )
+                print(f"Audio generated and saved to {output_path}")
         except Exception as e:
             print(f"Error generating speech: {e}")
+            sys.exit(1)
         sys.exit(0)
 
     # Handle create-voice command
